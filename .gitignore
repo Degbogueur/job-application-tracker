@@ -1,0 +1,85 @@
+# Build results
+bin/
+obj/
+out/
+!**/bin/keep/
+!**/obj/keep/
+
+# User-specific files
+*.user
+*.suo
+*.userosscache
+*.sln.docstates
+
+# ASP.NET Core Secrets
+secrets.json
+
+# VS Code settings
+.vscode/
+
+# Visual Studio
+.vs/
+
+# Rider IDE
+.idea/
+
+# DotCover
+.idea/.idea.DotSettings
+
+# ASP.NET Core
+**/wwwroot/
+
+# Logs
+*.log
+
+# Temporary files
+*.tmp
+*.temp
+*.bak
+
+# Npm packages
+node_modules/
+
+# JetBrains Rider / ReSharper
+_ReSharper*/
+*.[Rr]e[Ss]harper
+*.DotSettings.user
+
+# Visual Studio for Mac
+.vscode/
+*.csproj.user
+*.pidb
+*.userprefs
+
+# Entity Framework
+Migrations/
+
+# SQLite database files (if used locally)
+*.db
+*.sqlite
+
+# Other
+Thumbs.db
+Desktop.ini
+
+# Exclude publish outputs
+**/publish/
+
+# Global packages, cache
+.nuget/
+packages/
+project.lock.json
+project.fragment.lock.json
+artifacts/
+
+# Compiled DLLs and PDBs
+*.dll
+*.pdb
+
+# Ignore local .env or config overrides
+.env
+*.env
+
+# Ignore by path (if needed)
+JobApplicationTracker.Api/bin/
+JobApplicationTracker.Api/obj/
