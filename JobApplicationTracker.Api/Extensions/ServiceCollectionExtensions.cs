@@ -1,4 +1,6 @@
 ﻿using JobApplicationTracker.Api.Data;
+using JobApplicationTracker.Api.Services;
+using JobApplicationTracker.Api.Services.Interfaces;
 using Microsoft.EntityFrameworkCore;
 
 namespace JobApplicationTracker.Api.Extensions;
@@ -11,6 +13,12 @@ public static class ServiceCollectionExtensions
         {
             opt.UseNpgsql(configuration.GetConnectionString("DbConnectionString"));
         });
+        return services;
+    }
+
+    public static IServiceCollection AddServices(this IServiceCollection services)
+    {
+        services.AddScoped<ICompanyService, CompanyService>();
         return services;
     }
 }
