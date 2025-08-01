@@ -5,7 +5,7 @@ namespace JobApplicationTracker.Api.Models.Entities;
 public class JobApplication
 {
     public int Id { get; init; }
-    //public string UserId { get; set; }
+    public string? UserId { get; set; }
     public DateTime ApplicationDate { get; set; }
     public ApplicationStatus CurrentStatus { get; set; }
     public decimal? ExpectedSalaryMin { get; set; }
