@@ -8,6 +8,7 @@ public class JobOffer
     public required string Title { get; set; }
     public string? Description { get; set; }
     public required string Url { get; set; }
+    public required string NormalizedUrl { get; set; }
     public JobSource Source { get; set; }
     public DateTime? DatePosted { get; set; }
     public DateTime? ApplicationDeadline { get; set; }

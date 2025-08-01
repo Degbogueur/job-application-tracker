@@ -27,6 +27,7 @@ public class CompanyService : ICompanyService
     {
         return await _dbContext.Companies
             .Select(c => c.ToDto())
+            .AsNoTracking()
             .FirstOrDefaultAsync(c => c.Id == id);
     }
 
@@ -58,7 +59,6 @@ public class CompanyService : ICompanyService
     public async Task UpdateAsync(int id, UpdateCompanyDto updateDto)
     {
         var company = await _dbContext.Companies.FindAsync(id);
-
         if (company == null)
             throw new InvalidOperationException($"Company with ID {id} not found.");
 
