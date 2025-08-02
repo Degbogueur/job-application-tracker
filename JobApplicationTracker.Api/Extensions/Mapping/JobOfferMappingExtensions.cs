@@ -54,13 +54,4 @@ public static class JobOfferMappingExtensions
         jobOffer.SalaryMax = updateDto.SalaryMax;
         jobOffer.CompanyId = updateDto.CompanyId;
     }
-
-    public static JobOfferSearchDto ToSearchDto(this JobOffer jobOffer)
-    {
-        return new JobOfferSearchDto(
-            jobOffer.Title,
-            jobOffer.Url,
-            jobOffer.Company != null ? jobOffer.Company.ToDto() : null
-        );
-    }
 }

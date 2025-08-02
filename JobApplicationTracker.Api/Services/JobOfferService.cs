@@ -64,7 +64,7 @@ public class JobOfferService : IJobOfferService
         return deletedJobOffer > 0;
     }
 
-    public async Task<JobOfferSearchDto?> FindExistingJobOfferAsync(string url, string title, int companyId)
+    public async Task<JobOfferDto?> FindExistingJobOfferAsync(string url, string title, int companyId)
     {
         var normalizedUrl = UrlExtensions.NormalizeUrl(url);
 
@@ -74,6 +74,6 @@ public class JobOfferService : IJobOfferService
                 o.NormalizedUrl == normalizedUrl ||
                 (o.Title.ToLower() == title.ToLower() && o.CompanyId == companyId));
 
-        return jobOffer?.ToSearchDto();
+        return jobOffer?.ToDto();
     }
 }

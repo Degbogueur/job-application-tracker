@@ -20,6 +20,7 @@ public static class ServiceCollectionExtensions
     {
         services.AddScoped<ICompanyService, CompanyService>();
         services.AddScoped<IJobOfferService, JobOfferService>();
+        services.AddScoped<IJobApplicationService, JobApplicationService>();
         return services;
     }
 }
