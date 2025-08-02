@@ -19,6 +19,7 @@ public class JobOfferConfiguration : IEntityTypeConfiguration<JobOffer>
         builder.Property(o => o.SalaryMax).HasPrecision(10, 2);
 
         builder.HasIndex(o => o.Title);
+        builder.HasIndex(o => o.Url);
 
         builder.HasMany(o => o.Applications)
                .WithOne(a => a.JobOffer)
