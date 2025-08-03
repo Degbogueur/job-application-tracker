@@ -15,4 +15,16 @@ public static class ApiEndpoints
         public const string Delete = $"{Base}/{{id:int}}";
         public const string Search = $"{Base}/search";
     }
+
+    public static class JobOffers
+    {
+        private const string Base = $"{ApiBase}/job-offers";
+
+        public const string GetAll = Base;
+        public const string GetById = $"{Base}/{{id:int}}";
+        public const string Create = Base;
+        public const string Update = $"{Base}/{{id:int}}";
+        public const string Delete = $"{Base}/{{id:int}}";
+        public const string FindExisting = $"{Base}/find-existing";
+    }
 }
