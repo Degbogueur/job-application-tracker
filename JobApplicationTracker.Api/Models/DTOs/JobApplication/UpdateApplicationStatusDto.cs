@@ -3,7 +3,6 @@
 namespace JobApplicationTracker.Api.Models.DTOs.JobApplication;
 
 public record UpdateApplicationStatusDto(
-    int ApplicationId,
     ApplicationStatus Status,
     DateTime Date,
     string? Notes,

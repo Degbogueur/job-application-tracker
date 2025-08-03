@@ -52,11 +52,11 @@ public static class JobApplicationMappingExtensions
         jobApplication.JobOfferId = updateDto.JobOfferId;
     }
 
-    public static ApplicationStatusHistory ToModel(this UpdateApplicationStatusDto updateDto)
+    public static ApplicationStatusHistory ToModel(this UpdateApplicationStatusDto updateDto, int applicationId)
     {
         return new ApplicationStatusHistory
         {
-            JobApplicationId = updateDto.ApplicationId,
+            JobApplicationId = applicationId,
             Status = updateDto.Status,
             StatusDate = updateDto.Date,
             Notes = updateDto.Notes

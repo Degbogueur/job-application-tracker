@@ -113,12 +113,12 @@ public class JobApplicationService : IJobApplicationService
         }
     }
 
-    public async Task UpdateStatusAsync(UpdateApplicationStatusDto updateStatusDto)
+    public async Task UpdateStatusAsync(int id, UpdateApplicationStatusDto updateStatusDto)
     {
-        var applicationStatus = updateStatusDto.ToModel();
+        var applicationStatus = updateStatusDto.ToModel(id);
         await _dbContext.ApplicationStatusHistories.AddAsync(applicationStatus);
 
-        var application = await _dbContext.JobApplications.FindAsync(updateStatusDto.ApplicationId);
+        var application = await _dbContext.JobApplications.FindAsync(id);
         if (application != null)
         {
             application.CurrentStatus = updateStatusDto.Status;
