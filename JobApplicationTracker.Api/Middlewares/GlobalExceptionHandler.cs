@@ -23,18 +23,18 @@ public class GlobalExceptionHandler : IExceptionHandler
         httpContext.Response.StatusCode = exception switch
         {
             BaseException ex => (int)ex.StatusCode,
-            _ => (int)StatusCodes.Status500InternalServerError
+            _ => StatusCodes.Status500InternalServerError
         };
 
         var problemDetails = new ProblemDetails
         {
             Type = exception.GetType().Name,
-            Title = "An error occured",
+            Title = "An error occurred",
             Detail = _environment.IsDevelopment() ? exception.Message : $"Error while processing the request from {httpContext.Request.Path}",
             Status = httpContext.Response.StatusCode
         };
 
-        _logger.LogError(exception, "{exception} occured at {timestamp} during request {path}",
+        _logger.LogError(exception, "{exception} occurred at {timestamp} during request {path}",
             problemDetails.Type, DateTime.UtcNow, httpContext.Request.Path);
 
         await httpContext.Response.WriteAsJsonAsync(problemDetails, cancellationToken);

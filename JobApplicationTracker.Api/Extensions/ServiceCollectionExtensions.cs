@@ -1,8 +1,10 @@
-﻿using JobApplicationTracker.Api.Data;
+﻿using FluentValidation;
+using JobApplicationTracker.Api.Data;
 using JobApplicationTracker.Api.Middlewares;
 using JobApplicationTracker.Api.Services;
 using JobApplicationTracker.Api.Services.Interfaces;
 using Microsoft.EntityFrameworkCore;
+using System.Reflection;
 
 namespace JobApplicationTracker.Api.Extensions;
 
@@ -27,9 +29,16 @@ public static class ServiceCollectionExtensions
 
     public static IServiceCollection AddExceptionHandling(this IServiceCollection services)
     {
+        services.AddExceptionHandler<ValidationExceptionHandler>();
         services.AddExceptionHandler<GlobalExceptionHandler>();
         services.AddProblemDetails();
 
+        return services;
+    }
+
+    public static IServiceCollection AddFluentValidation(this IServiceCollection services)
+    {
+        services.AddValidatorsFromAssembly(Assembly.GetExecutingAssembly());
         return services;
     }
 }

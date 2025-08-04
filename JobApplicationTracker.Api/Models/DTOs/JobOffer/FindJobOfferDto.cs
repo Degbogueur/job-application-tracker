@@ -2,6 +2,6 @@
 
 public record FindJobOfferDto(
     string Url,
-    string Title,
-    int CompanyId
+    string? Title,
+    int? CompanyId
 );

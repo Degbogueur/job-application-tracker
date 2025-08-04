@@ -65,15 +65,25 @@ public class JobOfferService : IJobOfferService
         return deletedJobOffer > 0;
     }
 
-    public async Task<JobOfferDto?> FindExistingJobOfferAsync(string url, string title, int companyId)
+    public async Task<JobOfferDto?> FindExistingJobOfferAsync(string url, string? title = null, int? companyId = null)
     {
         var normalizedUrl = UrlExtensions.NormalizeUrl(url);
 
         var jobOffer = await _dbContext.JobOffers
             .Include(o => o.Company)
-            .FirstOrDefaultAsync(o => 
-                o.NormalizedUrl == normalizedUrl ||
-                (o.Title.ToLower() == title.ToLower() && o.CompanyId == companyId));
+            .FirstOrDefaultAsync(o => o.NormalizedUrl == normalizedUrl);
+
+        if (jobOffer != null)
+            return jobOffer.ToDto();
+
+        if (!string.IsNullOrEmpty(title) && companyId.HasValue)
+        {
+            jobOffer = await _dbContext.JobOffers
+                .Include(o => o.Company)
+                .FirstOrDefaultAsync(o => 
+                    o.Title.ToLower() == title.ToLower() &&
+                    o.CompanyId == companyId.Value);
+        }
 
         return jobOffer?.ToDto();
     }
