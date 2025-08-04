@@ -1,4 +1,5 @@
 ﻿using JobApplicationTracker.Api.Data;
+using JobApplicationTracker.Api.Exceptions;
 using JobApplicationTracker.Api.Extensions.Mapping;
 using JobApplicationTracker.Api.Models.DTOs.Company;
 using JobApplicationTracker.Api.Services.Interfaces;
@@ -60,7 +61,7 @@ public class CompanyService : ICompanyService
     {
         var company = await _dbContext.Companies.FindAsync(id);
         if (company == null)
-            throw new InvalidOperationException($"Company with ID {id} not found.");
+            throw new NotFoundException("Company", id);
 
         updateDto.UpdateModel(company);
         await _dbContext.SaveChangesAsync();

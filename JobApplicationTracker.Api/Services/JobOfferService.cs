@@ -1,4 +1,5 @@
 ﻿using JobApplicationTracker.Api.Data;
+using JobApplicationTracker.Api.Exceptions;
 using JobApplicationTracker.Api.Extensions;
 using JobApplicationTracker.Api.Extensions.Mapping;
 using JobApplicationTracker.Api.Models.DTOs.JobOffer;
@@ -49,7 +50,7 @@ public class JobOfferService : IJobOfferService
     {
         var jobOffer = await _dbContext.JobOffers.FindAsync(id);
         if (jobOffer == null)
-            throw new InvalidOperationException($"Job offer with id {id} not found.");
+            throw new NotFoundException("Job offer", id);
 
         updateDto.UpdateModel(jobOffer);
         await _dbContext.SaveChangesAsync();

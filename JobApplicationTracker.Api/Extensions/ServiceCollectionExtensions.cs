@@ -1,4 +1,5 @@
 ﻿using JobApplicationTracker.Api.Data;
+using JobApplicationTracker.Api.Middlewares;
 using JobApplicationTracker.Api.Services;
 using JobApplicationTracker.Api.Services.Interfaces;
 using Microsoft.EntityFrameworkCore;
@@ -21,6 +22,14 @@ public static class ServiceCollectionExtensions
         services.AddScoped<ICompanyService, CompanyService>();
         services.AddScoped<IJobOfferService, JobOfferService>();
         services.AddScoped<IJobApplicationService, JobApplicationService>();
+        return services;
+    }
+
+    public static IServiceCollection AddExceptionHandling(this IServiceCollection services)
+    {
+        services.AddExceptionHandler<GlobalExceptionHandler>();
+        services.AddProblemDetails();
+
         return services;
     }
 }
