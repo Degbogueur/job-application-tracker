@@ -32,8 +32,6 @@ public static class JobApplicationMappingExtensions
             ExpectedSalaryMin = createDto.ExpectedSalaryMin,
             ExpectedSalaryMax = createDto.ExpectedSalaryMax,
             InterestRate = createDto.InterestRate,
-            ResumeFilePath = createDto.ResumeFilePath,
-            CoverLetterFilePath = createDto.CoverLetterFilePath,
             Notes = createDto.Notes,
             JobOfferId = createDto.JobOfferId
         };
@@ -46,8 +44,6 @@ public static class JobApplicationMappingExtensions
         jobApplication.ExpectedSalaryMin = updateDto.ExpectedSalaryMin;
         jobApplication.ExpectedSalaryMax = updateDto.ExpectedSalaryMax;
         jobApplication.InterestRate = updateDto.InterestRate;
-        jobApplication.ResumeFilePath = updateDto.ResumeFilePath;
-        jobApplication.CoverLetterFilePath = updateDto.CoverLetterFilePath;
         jobApplication.Notes = updateDto.Notes;
         jobApplication.JobOfferId = updateDto.JobOfferId;
     }

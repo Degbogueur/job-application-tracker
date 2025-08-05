@@ -8,8 +8,8 @@ public record CreateJobApplicationDto(
     decimal? ExpectedSalaryMin,
     decimal? ExpectedSalaryMax,
     int InterestRate,
-    string? ResumeFilePath,
-    string? CoverLetterFilePath,
+    IFormFile Resume,
+    IFormFile? CoverLetter,
     string? Notes,
     int JobOfferId
 );

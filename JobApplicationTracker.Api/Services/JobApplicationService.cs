@@ -28,7 +28,7 @@ public class JobApplicationService : IJobApplicationService
     {
         return await _dbContext.JobApplications
             .Include(a => a.JobOffer)
-                .ThenInclude(o => o.Company)
+                .ThenInclude(o => o!.Company)
             .Select(a => a.ToDto())
             .AsNoTracking()
             .ToListAsync();
@@ -39,7 +39,7 @@ public class JobApplicationService : IJobApplicationService
         return await _dbContext.JobApplications
             .Where(a => a.UserId == userId)
             .Include(a => a.JobOffer)
-                .ThenInclude(o => o.Company)
+                .ThenInclude(o => o!.Company)
             .Select(a => a.ToDto())
             .AsNoTracking()
             .ToListAsync();
@@ -49,7 +49,7 @@ public class JobApplicationService : IJobApplicationService
     {
         return await _dbContext.JobApplications
             .Include(a => a.JobOffer)
-                .ThenInclude(o => o.Company)
+                .ThenInclude(o => o!.Company)
             .Select(a => a.ToDto())
             .AsNoTracking()
             .FirstOrDefaultAsync(a => a.Id == id);
@@ -59,12 +59,14 @@ public class JobApplicationService : IJobApplicationService
     {
         var jobApplication = createDto.ToModel();
 
+        // TODO: Add backgroud service for file upload
+
         await _dbContext.JobApplications.AddAsync(jobApplication);
         await _dbContext.SaveChangesAsync();
 
         var detailedApplication = await _dbContext.JobApplications
             .Include(a => a.JobOffer)
-                .ThenInclude(o => o.Company)
+                .ThenInclude(o => o!.Company)
             .FirstAsync(a => a.Id == jobApplication.Id);
 
         return detailedApplication.ToDto();
@@ -75,6 +77,8 @@ public class JobApplicationService : IJobApplicationService
         var jobApplication = await _dbContext.JobApplications.FindAsync(id);
         if (jobApplication == null)
             throw new NotFoundException("Job application", id);
+
+        // TODO: Add backgroud service for file upload
 
         updateDto.UpdateModel(jobApplication);
         await _dbContext.SaveChangesAsync();
