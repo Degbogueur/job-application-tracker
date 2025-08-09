@@ -4,11 +4,11 @@ namespace JobApplicationTracker.Api.Services.Interfaces;
 
 public interface ICompanyService
 {
-    Task<List<CompanyDto>> GetAllAsync();
-    Task<CompanyDto?> GetByIdAsync(int id);
-    Task<List<CompanySearchDto>> SearchByNameAsync(string name);
-    Task<CompanyDto?> GetByNameAsync(string name);
-    Task<CompanyDto> AddAsync(CreateCompanyDto createDto);
-    Task UpdateAsync(int id, UpdateCompanyDto updateDto);
-    Task<bool> DeleteAsync(int id);
+    Task<List<CompanyDto>> GetAllAsync(CancellationToken cancellation);
+    Task<CompanyDto?> GetByIdAsync(int id, CancellationToken cancellation);
+    Task<List<CompanySearchDto>> SearchByNameAsync(string name, CancellationToken cancellation);
+    Task<CompanyDto?> GetByNameAsync(string name, CancellationToken cancellation);
+    Task<CompanyDto> AddAsync(CreateCompanyDto createDto, CancellationToken cancellation);
+    Task UpdateAsync(int id, UpdateCompanyDto updateDto, CancellationToken cancellation);
+    Task<bool> DeleteAsync(int id, CancellationToken cancellation);
 }

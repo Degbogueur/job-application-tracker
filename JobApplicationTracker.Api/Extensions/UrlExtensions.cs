@@ -2,7 +2,7 @@
 
 public static class UrlExtensions
 {
-    public static string NormalizeUrl(string url)
+    public static string NormalizeUrl(this string url)
     {
         try
         {

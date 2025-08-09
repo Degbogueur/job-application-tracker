@@ -9,6 +9,7 @@ builder.Services.AddControllers();
 
 builder.Services.AddFluentValidation();
 builder.Services.AddServices();
+builder.Services.AddHangfireServices(builder.Configuration);
 
 // Learn more about configuring Swagger/OpenAPI at https://aka.ms/aspnetcore/swashbuckle
 builder.Services.AddEndpointsApiExplorer();

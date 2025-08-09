@@ -16,48 +16,48 @@ public class JobOffersController : ControllerBase
     }
 
     [HttpGet(ApiEndpoints.JobOffers.GetAll)]
-    public async Task<IActionResult> GetAll()
+    public async Task<IActionResult> GetAll(CancellationToken cancellation = default)
     {
-        var jobOffers = await _jobOfferService.GetAllAsync();
+        var jobOffers = await _jobOfferService.GetAllAsync(cancellation);
         return Ok(jobOffers);
     }
 
     [HttpGet(ApiEndpoints.JobOffers.GetById)]
-    public async Task<IActionResult> GetById([FromRoute] int id)
+    public async Task<IActionResult> GetById([FromRoute] int id, CancellationToken cancellation = default)
     {
-        var jobOffer = await _jobOfferService.GetByIdAsync(id);
+        var jobOffer = await _jobOfferService.GetByIdAsync(id, cancellation);
         if (jobOffer == null)
             return NotFound();
         return Ok(jobOffer);
     }
 
     [HttpPost(ApiEndpoints.JobOffers.Create)]
-    public async Task<IActionResult> Create([FromBody] CreateJobOfferDto dto)
+    public async Task<IActionResult> Create([FromBody] CreateJobOfferDto dto, CancellationToken cancellation = default)
     {
-        var jobOffer = await _jobOfferService.AddAsync(dto);
+        var jobOffer = await _jobOfferService.AddAsync(dto, cancellation);
         return CreatedAtAction(nameof(GetById), new { id = jobOffer.Id }, jobOffer);
     }
 
     [HttpPut(ApiEndpoints.JobOffers.Update)]
-    public async Task<IActionResult> Update([FromRoute] int id, [FromBody] UpdateJobOfferDto dto)
+    public async Task<IActionResult> Update([FromRoute] int id, [FromBody] UpdateJobOfferDto dto, CancellationToken cancellation = default)
     {
-        await _jobOfferService.UpdateAsync(id, dto);
+        await _jobOfferService.UpdateAsync(id, dto, cancellation);
         return NoContent();
     }
 
     [HttpDelete(ApiEndpoints.JobOffers.Delete)]
-    public async Task<IActionResult> Delete([FromRoute] int id)
+    public async Task<IActionResult> Delete([FromRoute] int id, CancellationToken cancellation = default)
     {
-        var isDeleted = await _jobOfferService.DeleteAsync(id);
+        var isDeleted = await _jobOfferService.DeleteAsync(id, cancellation);
         if (!isDeleted)
             return NotFound();
         return NoContent();
     }
 
     [HttpGet(ApiEndpoints.JobOffers.FindExisting)]
-    public async Task<IActionResult> FindExisting([FromBody] FindJobOfferDto dto)
+    public async Task<IActionResult> FindExisting([FromBody] FindJobOfferDto dto, CancellationToken cancellation = default)
     {
-        var jobOffer = await _jobOfferService.FindExistingJobOfferAsync(dto.Url, dto.Title, dto.CompanyId);
+        var jobOffer = await _jobOfferService.FindExistingJobOfferAsync(dto.Url, dto.Title, dto.CompanyId, cancellation);
         if (jobOffer == null)
             return NotFound();
         return Ok(jobOffer);

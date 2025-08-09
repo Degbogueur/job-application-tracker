@@ -30,18 +30,6 @@ public class UpdateJobApplicationDtoValidator : BaseValidator<UpdateJobApplicati
         RuleFor(x => x.InterestRate)
             .InclusiveBetween(1, 5).WithMessage("The interest rate must be between 1 and 5 inclusive");
 
-        RuleFor(x => x.Resume)
-            .Must(HaveAllowedExtension).WithMessage("Only PDF and Word files are allowed")
-            .When(x => x.Resume != null && x.Resume.Length > 0)
-            .Must(file => NotExceedMaxSize(file)).WithMessage("File size cannot exceed 5MB")
-            .When(x => x.Resume != null && x.Resume.Length > 0);
-
-        RuleFor(x => x.CoverLetter)
-            .Must(HaveAllowedExtension).WithMessage("Only PDF and Word files are allowed")
-            .When(x => x.CoverLetter != null && x.CoverLetter.Length > 0)
-            .Must(file => NotExceedMaxSize(file)).WithMessage("File size cannot exceed 5MB")
-            .When(x => x.CoverLetter != null && x.CoverLetter.Length > 0);
-
         RuleFor(x => x.JobOfferId)
             .NotEmpty().WithMessage("The related job offer is required");
     }

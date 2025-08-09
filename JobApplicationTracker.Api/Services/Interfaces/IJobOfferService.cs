@@ -4,10 +4,10 @@ namespace JobApplicationTracker.Api.Services.Interfaces;
 
 public interface IJobOfferService
 {
-    Task<List<JobOfferDto>> GetAllAsync();
-    Task<JobOfferDto?> GetByIdAsync(int id);
-    Task<JobOfferDto> AddAsync(CreateJobOfferDto createDto);
-    Task UpdateAsync(int id, UpdateJobOfferDto updateDto);
-    Task<bool> DeleteAsync(int id);
-    Task<JobOfferDto?> FindExistingJobOfferAsync(string url, string? title, int? companyId);
+    Task<List<JobOfferDto>> GetAllAsync(CancellationToken cancellation);
+    Task<JobOfferDto?> GetByIdAsync(int id, CancellationToken cancellation);
+    Task<JobOfferDto> AddAsync(CreateJobOfferDto createDto, CancellationToken cancellation);
+    Task UpdateAsync(int id, UpdateJobOfferDto updateDto, CancellationToken cancellation);
+    Task<bool> DeleteAsync(int id, CancellationToken cancellation);
+    Task<JobOfferDto?> FindExistingJobOfferAsync(string url, string? title, int? companyId, CancellationToken cancellation);
 }

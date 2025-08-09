@@ -8,8 +8,6 @@ public record UpdateJobApplicationDto(
     decimal? ExpectedSalaryMin,
     decimal? ExpectedSalaryMax,
     int InterestRate,
-    IFormFile? Resume,
-    IFormFile? CoverLetter,
     string? Notes,
     int JobOfferId
 );

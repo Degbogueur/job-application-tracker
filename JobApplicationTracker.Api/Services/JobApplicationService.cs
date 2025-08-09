@@ -1,4 +1,5 @@
-﻿using JobApplicationTracker.Api.Data;
+﻿using Hangfire;
+using JobApplicationTracker.Api.Data;
 using JobApplicationTracker.Api.Exceptions;
 using JobApplicationTracker.Api.Extensions.Mapping;
 using JobApplicationTracker.Api.Models.DTOs.Company;
@@ -24,17 +25,17 @@ public class JobApplicationService : IJobApplicationService
         _jobOfferService = jobOfferService;
     }
 
-    public async Task<List<JobApplicationDto>> GetAllAsync()
+    public async Task<List<JobApplicationDto>> GetAllAsync(CancellationToken cancellation = default)
     {
         return await _dbContext.JobApplications
             .Include(a => a.JobOffer)
                 .ThenInclude(o => o!.Company)
             .Select(a => a.ToDto())
             .AsNoTracking()
-            .ToListAsync();
+            .ToListAsync(cancellation);
     }
 
-    public async Task<List<JobApplicationDto>> GetAllByUserIdAsync(string userId)
+    public async Task<List<JobApplicationDto>> GetAllByUserIdAsync(string userId, CancellationToken cancellation = default)
     {
         return await _dbContext.JobApplications
             .Where(a => a.UserId == userId)
@@ -42,88 +43,100 @@ public class JobApplicationService : IJobApplicationService
                 .ThenInclude(o => o!.Company)
             .Select(a => a.ToDto())
             .AsNoTracking()
-            .ToListAsync();
+            .ToListAsync(cancellation);
     }
 
-    public async Task<JobApplicationDto?> GetByIdAsync(int id)
+    public async Task<JobApplicationDto?> GetByIdAsync(int id, CancellationToken cancellation = default)
     {
         return await _dbContext.JobApplications
             .Include(a => a.JobOffer)
                 .ThenInclude(o => o!.Company)
             .Select(a => a.ToDto())
             .AsNoTracking()
-            .FirstOrDefaultAsync(a => a.Id == id);
+            .FirstOrDefaultAsync(a => a.Id == id, cancellation);
     }
 
-    public async Task<JobApplicationDto> AddAsync(CreateJobApplicationDto createDto)
+    public async Task<JobApplicationDto> AddAsync(CreateJobApplicationDto createDto, CancellationToken cancellation = default)
     {
         var jobApplication = createDto.ToModel();
 
-        // TODO: Add backgroud service for file upload
-
-        await _dbContext.JobApplications.AddAsync(jobApplication);
-        await _dbContext.SaveChangesAsync();
+        await _dbContext.JobApplications.AddAsync(jobApplication, cancellation);
+        await _dbContext.SaveChangesAsync(cancellation);
 
         var detailedApplication = await _dbContext.JobApplications
             .Include(a => a.JobOffer)
                 .ThenInclude(o => o!.Company)
-            .FirstAsync(a => a.Id == jobApplication.Id);
+            .FirstAsync(a => a.Id == jobApplication.Id, cancellation);
+
+        var companyName = detailedApplication.JobOffer!.Company!.Name;
+        var jobTitle = detailedApplication.JobOffer.Title;
+        var applicationDate = detailedApplication.ApplicationDate;
+
+        BackgroundJob.Enqueue<IFileStorageBackgroundService>
+            (s => s.UploadApplicationFilesAsync(
+                jobApplication.Id,
+                companyName, 
+                jobTitle,
+                applicationDate,
+                createDto.Resume,
+                createDto.CoverLetter,
+                cancellation));
 
         return detailedApplication.ToDto();
     }
 
-    public async Task UpdateAsync(int id, UpdateJobApplicationDto updateDto)
+    public async Task UpdateAsync(int id, UpdateJobApplicationDto updateDto, CancellationToken cancellation = default)
     {
-        var jobApplication = await _dbContext.JobApplications.FindAsync(id);
+        var jobApplication = await _dbContext.JobApplications.FirstOrDefaultAsync(a => a.Id == id, cancellation);
         if (jobApplication == null)
             throw new NotFoundException("Job application", id);
 
         // TODO: Add backgroud service for file upload
 
         updateDto.UpdateModel(jobApplication);
-        await _dbContext.SaveChangesAsync();
+        await _dbContext.SaveChangesAsync(cancellation);
     }
 
-    public async Task<bool> DeleteAsync(int id)
+    public async Task<bool> DeleteAsync(int id, CancellationToken cancellation = default)
     {
         var deletedApplication = await _dbContext.JobApplications
             .Where(a => a.Id == id)
-            .ExecuteDeleteAsync();
+            .ExecuteDeleteAsync(cancellation);
 
         return deletedApplication > 0;
     }    
 
-    public async Task<JobApplicationDto> SubmitApplicationWorkflowAsync(ApplicationWorkflowDto workflowDto)
+    public async Task<JobApplicationDto> SubmitApplicationWorkflowAsync(ApplicationWorkflowDto workflowDto, CancellationToken cancellation = default)
     {
-        using var transaction = await _dbContext.Database.BeginTransactionAsync();
+        using var transaction = await _dbContext.Database.BeginTransactionAsync(cancellation);
         try
         {
-            var company = await GetOrCreateCompany(workflowDto.Company);
+            var company = await GetOrCreateCompany(workflowDto.Company, cancellation);
 
-            var jobOffer = await GetOrCreateJobOffer(workflowDto.JobOffer with { CompanyId = company.Id });
+            var jobOffer = await GetOrCreateJobOffer(workflowDto.JobOffer with { CompanyId = company.Id }, cancellation);
 
-            var application = await AddAsync(workflowDto.Application with { JobOfferId = jobOffer.Id });
+            var application = await AddAsync(workflowDto.Application with { JobOfferId = jobOffer.Id }, cancellation);
 
-            await AddInitialStatusHistoryAsync(application.Id, application.CurrentStatus, application.ApplicationDate);
+            await AddInitialStatusHistoryAsync(application.Id, application.CurrentStatus, application.ApplicationDate, cancellation);
 
-            await _dbContext.SaveChangesAsync();
+            await _dbContext.SaveChangesAsync(cancellation);
 
-            await transaction.CommitAsync();
+            await transaction.CommitAsync(cancellation);
             return application;
         }
         catch
         {
-            await transaction.RollbackAsync();
+            await transaction.RollbackAsync(cancellation);
             throw;
         }
     }
 
-    public async Task UpdateStatusAsync(int id, UpdateApplicationStatusDto updateStatusDto)
+    public async Task UpdateStatusAsync(int id, UpdateApplicationStatusDto updateStatusDto, CancellationToken cancellation = default)
     {
         var applicationStatus = updateStatusDto.ToModel(id);
-        await _dbContext.ApplicationStatusHistories.AddAsync(applicationStatus);
+        await _dbContext.ApplicationStatusHistories.AddAsync(applicationStatus, cancellation);
 
-        var application = await _dbContext.JobApplications.FindAsync(id);
+        var application = await _dbContext.JobApplications.FirstOrDefaultAsync(a => a.Id == id, cancellation);
         if (application != null)
         {
             application.CurrentStatus = updateStatusDto.Status;
@@ -135,28 +148,38 @@ public class JobApplicationService : IJobApplicationService
             }
         }
 
-        await _dbContext.SaveChangesAsync();
+        await _dbContext.SaveChangesAsync(cancellation);
     }
 
-    private async Task<CompanyDto> GetOrCreateCompany(CreateCompanyDto dto)
+    public async Task UpdateFilesPathsAsync(int id, string? resumePath, string? coverLetterPath, CancellationToken cancellation)
     {
-        var company = await _companyService.GetByNameAsync(dto.Name);
+        await _dbContext.JobApplications
+            .Where(a => a.Id == id)
+            .ExecuteUpdateAsync(a => a
+                .SetProperty(a => a.ResumeFilePath, a => resumePath ?? a.ResumeFilePath)
+                .SetProperty(a => a.CoverLetterFilePath, a => coverLetterPath ?? a.CoverLetterFilePath),
+                cancellation);
+    }
+
+    private async Task<CompanyDto> GetOrCreateCompany(CreateCompanyDto dto , CancellationToken cancellation = default)
+    {
+        var company = await _companyService.GetByNameAsync(dto.Name, cancellation);
         if (company == null)
-            company = await _companyService.AddAsync(dto);
+            company = await _companyService.AddAsync(dto, cancellation);
 
         return company;
     }
 
-    private async Task<JobOfferDto> GetOrCreateJobOffer(CreateJobOfferDto dto)
+    private async Task<JobOfferDto> GetOrCreateJobOffer(CreateJobOfferDto dto, CancellationToken cancellation = default)
     {
-        var jobOffer = await _jobOfferService.FindExistingJobOfferAsync(dto.Url, dto.Title, dto.CompanyId);
+        var jobOffer = await _jobOfferService.FindExistingJobOfferAsync(dto.Url, dto.Title, dto.CompanyId, cancellation);
         if (jobOffer == null)
-            jobOffer = await _jobOfferService.AddAsync(dto);
+            jobOffer = await _jobOfferService.AddAsync(dto, cancellation);
 
         return jobOffer;
     }
 
-    private async Task AddInitialStatusHistoryAsync(int applicationId, ApplicationStatus status, DateTime date)
+    private async Task AddInitialStatusHistoryAsync(int applicationId, ApplicationStatus status, DateTime date, CancellationToken cancellation = default)
     {
         var statusHistory = new ApplicationStatusHistory
         {
@@ -164,6 +187,6 @@ public class JobApplicationService : IJobApplicationService
             Status = status,
             StatusDate = date
         };
-        await _dbContext.ApplicationStatusHistories.AddAsync(statusHistory);
+        await _dbContext.ApplicationStatusHistories.AddAsync(statusHistory, cancellation);
     }
 }

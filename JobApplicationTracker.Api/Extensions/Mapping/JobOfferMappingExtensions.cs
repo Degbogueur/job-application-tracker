@@ -29,7 +29,7 @@ public static class JobOfferMappingExtensions
             Title = createDto.Title,
             Description = createDto.Description,
             Url = createDto.Url,
-            NormalizedUrl = UrlExtensions.NormalizeUrl(createDto.Url),
+            NormalizedUrl = createDto.Url.NormalizeUrl(),
             Source = createDto.Source,
             DatePosted = createDto.DatePosted,
             ApplicationDeadline = createDto.ApplicationDeadline,
@@ -45,7 +45,7 @@ public static class JobOfferMappingExtensions
         jobOffer.Title = updateDto.Title;
         jobOffer.Description = updateDto.Description;
         jobOffer.Url = updateDto.Url;
-        jobOffer.NormalizedUrl = UrlExtensions.NormalizeUrl(updateDto.Url);
+        jobOffer.NormalizedUrl = updateDto.Url.NormalizeUrl();
         jobOffer.Source = updateDto.Source;
         jobOffer.DatePosted = updateDto.DatePosted;
         jobOffer.ApplicationDeadline = updateDto.ApplicationDeadline;

@@ -16,55 +16,55 @@ public class CompaniesController : ControllerBase
     }
 
     [HttpGet(ApiEndpoints.Companies.GetAll)]
-    public async Task<IActionResult> GetAll([FromQuery] string? name = null)
+    public async Task<IActionResult> GetAll([FromQuery] string? name = null, CancellationToken cancellation = default)
     {
-        if (!string.IsNullOrEmpty(name))
+        if (!string.IsNullOrWhiteSpace(name))
         {
-            var company = await _companyService.GetByNameAsync(name);
+            var company = await _companyService.GetByNameAsync(name, cancellation);
             if (company == null)
                 return NotFound();
             return Ok(company);
         }
-        var companies = await _companyService.GetAllAsync();
+        var companies = await _companyService.GetAllAsync(cancellation);
         return Ok(companies);
     }
 
     [HttpGet(ApiEndpoints.Companies.GetById)]
-    public async Task<IActionResult> GetById([FromRoute] int id)
+    public async Task<IActionResult> GetById([FromRoute] int id, CancellationToken cancellation = default)
     {
-        var company = await _companyService.GetByIdAsync(id);
+        var company = await _companyService.GetByIdAsync(id, cancellation);
         if (company == null)
             return NotFound();
         return Ok(company);
     }
 
     [HttpPost(ApiEndpoints.Companies.Create)]
-    public async Task<IActionResult> Create([FromBody] CreateCompanyDto dto)
+    public async Task<IActionResult> Create([FromBody] CreateCompanyDto dto, CancellationToken cancellation = default)
     {
-        var company = await _companyService.AddAsync(dto);
+        var company = await _companyService.AddAsync(dto, cancellation);
         return CreatedAtAction(nameof(GetById), new { id = company.Id }, company);
     }
 
     [HttpPut(ApiEndpoints.Companies.Update)]
-    public async Task<IActionResult> Update([FromRoute] int id, [FromBody] UpdateCompanyDto dto)
+    public async Task<IActionResult> Update([FromRoute] int id, [FromBody] UpdateCompanyDto dto, CancellationToken cancellation = default)
     {
-        await _companyService.UpdateAsync(id, dto);
+        await _companyService.UpdateAsync(id, dto, cancellation);
         return NoContent();
     }
 
     [HttpDelete(ApiEndpoints.Companies.Delete)]
-    public async Task<IActionResult> Delete([FromRoute] int id)
+    public async Task<IActionResult> Delete([FromRoute] int id, CancellationToken cancellation = default)
     {
-        var isDeleted = await _companyService.DeleteAsync(id);
+        var isDeleted = await _companyService.DeleteAsync(id, cancellation);
         if (!isDeleted)
             return NotFound();
         return NoContent();
     }
 
     [HttpGet(ApiEndpoints.Companies.Search)]
-    public async Task<IActionResult> SearchByName([FromQuery] string name)
+    public async Task<IActionResult> SearchByName([FromQuery] string name, CancellationToken cancellation = default)
     {
-        var companies = await _companyService.SearchByNameAsync(name);
+        var companies = await _companyService.SearchByNameAsync(name, cancellation);
         return Ok(companies);
     }
 }
