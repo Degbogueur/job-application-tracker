@@ -1,12 +1,14 @@
 ﻿using Hangfire;
 using JobApplicationTracker.Api.Data;
 using JobApplicationTracker.Api.Exceptions;
+using JobApplicationTracker.Api.Extensions;
 using JobApplicationTracker.Api.Extensions.Mapping;
 using JobApplicationTracker.Api.Models.DTOs.Company;
 using JobApplicationTracker.Api.Models.DTOs.JobApplication;
 using JobApplicationTracker.Api.Models.DTOs.JobOffer;
 using JobApplicationTracker.Api.Models.Entities;
 using JobApplicationTracker.Api.Models.Enums;
+using JobApplicationTracker.Api.Models.Results;
 using JobApplicationTracker.Api.Services.Interfaces;
 using Microsoft.EntityFrameworkCore;
 
@@ -25,17 +27,19 @@ public class JobApplicationService : IJobApplicationService
         _jobOfferService = jobOfferService;
     }
 
-    public async Task<List<JobApplicationDto>> GetAllAsync(CancellationToken cancellation = default)
+    public async Task<PagedResult<JobApplicationDto>> GetAllAsync(
+        PaginationParameters parameters, CancellationToken cancellation = default)
     {
         return await _dbContext.JobApplications
             .Include(a => a.JobOffer)
                 .ThenInclude(o => o!.Company)
             .Select(a => a.ToDto())
             .AsNoTracking()
-            .ToListAsync(cancellation);
+            .ToPagedResultAsync(parameters.Page, parameters.PageSize, cancellation);
     }
 
-    public async Task<List<JobApplicationDto>> GetAllByUserIdAsync(string userId, CancellationToken cancellation = default)
+    public async Task<PagedResult<JobApplicationDto>> GetAllByUserIdAsync(
+        string userId, PaginationParameters parameters, CancellationToken cancellation = default)
     {
         return await _dbContext.JobApplications
             .Where(a => a.UserId == userId)
@@ -43,7 +47,7 @@ public class JobApplicationService : IJobApplicationService
                 .ThenInclude(o => o!.Company)
             .Select(a => a.ToDto())
             .AsNoTracking()
-            .ToListAsync(cancellation);
+            .ToPagedResultAsync(parameters.Page, parameters.PageSize, cancellation);
     }
 
     public async Task<JobApplicationDto?> GetByIdAsync(int id, CancellationToken cancellation = default)

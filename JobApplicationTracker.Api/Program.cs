@@ -4,7 +4,7 @@ var builder = WebApplication.CreateBuilder(args);
 
 // Add services to the container.
 builder.Services.AddExceptionHandling();
-builder.Services.AddDbContext(builder.Configuration);
+builder.Services.AddDatabase(builder.Configuration);
 builder.Services.AddControllers();
 
 builder.Services.AddFluentValidation();

@@ -1,7 +1,9 @@
 ﻿using JobApplicationTracker.Api.Data;
 using JobApplicationTracker.Api.Exceptions;
+using JobApplicationTracker.Api.Extensions;
 using JobApplicationTracker.Api.Extensions.Mapping;
 using JobApplicationTracker.Api.Models.DTOs.Company;
+using JobApplicationTracker.Api.Models.Results;
 using JobApplicationTracker.Api.Services.Interfaces;
 using Microsoft.EntityFrameworkCore;
 
@@ -16,12 +18,13 @@ public class CompanyService : ICompanyService
         _dbContext = dbContext;
     }
 
-    public async Task<List<CompanyDto>> GetAllAsync(CancellationToken cancellation = default)
+    public async Task<PagedResult<CompanyDto>> GetAllAsync(
+        PaginationParameters parameters, CancellationToken cancellation = default)
     {
         return await _dbContext.Companies
             .Select(c => c.ToDto())
             .AsNoTracking()
-            .ToListAsync(cancellation);
+            .ToPagedResultAsync(parameters.Page, parameters.PageSize, cancellation);
     }
 
     public async Task<CompanyDto?> GetByIdAsync(int id, CancellationToken cancellation = default)
@@ -35,8 +38,10 @@ public class CompanyService : ICompanyService
     public async Task<List<CompanySearchDto>> SearchByNameAsync(string name, CancellationToken cancellation = default)
     {
         return await _dbContext.Companies
-            .Select(c => c.ToSearchDto())
             .Where(c => c.Name.ToLower().Contains(name.ToLower()))
+            .OrderBy(c => c.Name)
+            .Select(c => c.ToSearchDto())
+            .Take(10)
             .AsNoTracking()
             .ToListAsync(cancellation);
     }

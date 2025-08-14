@@ -1,5 +1,6 @@
 ﻿using JobApplicationTracker.Api.Extensions;
 using JobApplicationTracker.Api.Models.DTOs.JobApplication;
+using JobApplicationTracker.Api.Models.Results;
 using JobApplicationTracker.Api.Services.Interfaces;
 using Microsoft.AspNetCore.Mvc;
 
@@ -16,9 +17,9 @@ public class JobApplicationsController : ControllerBase
     }
 
     [HttpGet(ApiEndpoints.JobApplications.GetAll)]
-    public async Task<IActionResult> GetAll(CancellationToken cancellation = default)
+    public async Task<IActionResult> GetAll([FromQuery] PaginationParameters parameters, CancellationToken cancellation = default)
     {
-        var jobApplications = await _jobApplicationService.GetAllAsync(cancellation);
+        var jobApplications = await _jobApplicationService.GetAllAsync(parameters, cancellation);
         return Ok(jobApplications);
     }
 
@@ -55,10 +56,11 @@ public class JobApplicationsController : ControllerBase
     }
 
     [HttpGet(ApiEndpoints.JobApplications.GetByUserId)]
-    public async Task<IActionResult> GetByUserId([FromQuery] string userId, CancellationToken cancellation = default)
+    public async Task<IActionResult> GetByUserId(
+        [FromQuery] string userId, [FromQuery] PaginationParameters parameters, CancellationToken cancellation = default)
     {
         // TODO: Get userId via JWT
-        var jobApplications = await _jobApplicationService.GetAllByUserIdAsync(userId, cancellation);
+        var jobApplications = await _jobApplicationService.GetAllByUserIdAsync(userId, parameters, cancellation);
         return Ok(jobApplications);
     }
 

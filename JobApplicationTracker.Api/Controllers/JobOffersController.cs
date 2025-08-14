@@ -1,5 +1,6 @@
 ﻿using JobApplicationTracker.Api.Extensions;
 using JobApplicationTracker.Api.Models.DTOs.JobOffer;
+using JobApplicationTracker.Api.Models.Results;
 using JobApplicationTracker.Api.Services.Interfaces;
 using Microsoft.AspNetCore.Mvc;
 
@@ -16,9 +17,10 @@ public class JobOffersController : ControllerBase
     }
 
     [HttpGet(ApiEndpoints.JobOffers.GetAll)]
-    public async Task<IActionResult> GetAll(CancellationToken cancellation = default)
+    public async Task<IActionResult> GetAll(
+        [FromQuery] PaginationParameters parameters, CancellationToken cancellation = default)
     {
-        var jobOffers = await _jobOfferService.GetAllAsync(cancellation);
+        var jobOffers = await _jobOfferService.GetAllAsync(parameters, cancellation);
         return Ok(jobOffers);
     }
 

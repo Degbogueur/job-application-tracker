@@ -1,10 +1,11 @@
 ﻿using JobApplicationTracker.Api.Models.DTOs.JobOffer;
+using JobApplicationTracker.Api.Models.Results;
 
 namespace JobApplicationTracker.Api.Services.Interfaces;
 
 public interface IJobOfferService
 {
-    Task<List<JobOfferDto>> GetAllAsync(CancellationToken cancellation);
+    Task<PagedResult<JobOfferDto>> GetAllAsync(PaginationParameters parameters, CancellationToken cancellation);
     Task<JobOfferDto?> GetByIdAsync(int id, CancellationToken cancellation);
     Task<JobOfferDto> AddAsync(CreateJobOfferDto createDto, CancellationToken cancellation);
     Task UpdateAsync(int id, UpdateJobOfferDto updateDto, CancellationToken cancellation);

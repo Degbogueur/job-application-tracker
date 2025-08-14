@@ -1,5 +1,6 @@
 ﻿using JobApplicationTracker.Api.Extensions;
 using JobApplicationTracker.Api.Models.DTOs.Company;
+using JobApplicationTracker.Api.Models.Results;
 using JobApplicationTracker.Api.Services.Interfaces;
 using Microsoft.AspNetCore.Mvc;
 
@@ -16,16 +17,9 @@ public class CompaniesController : ControllerBase
     }
 
     [HttpGet(ApiEndpoints.Companies.GetAll)]
-    public async Task<IActionResult> GetAll([FromQuery] string? name = null, CancellationToken cancellation = default)
+    public async Task<IActionResult> GetAll([FromQuery] PaginationParameters parameters, CancellationToken cancellation = default)
     {
-        if (!string.IsNullOrWhiteSpace(name))
-        {
-            var company = await _companyService.GetByNameAsync(name, cancellation);
-            if (company == null)
-                return NotFound();
-            return Ok(company);
-        }
-        var companies = await _companyService.GetAllAsync(cancellation);
+        var companies = await _companyService.GetAllAsync(parameters, cancellation);
         return Ok(companies);
     }
 
@@ -33,6 +27,15 @@ public class CompaniesController : ControllerBase
     public async Task<IActionResult> GetById([FromRoute] int id, CancellationToken cancellation = default)
     {
         var company = await _companyService.GetByIdAsync(id, cancellation);
+        if (company == null)
+            return NotFound();
+        return Ok(company);
+    }
+
+    [HttpGet(ApiEndpoints.Companies.GetByName)]
+    public async Task<IActionResult> GetByName([FromQuery] string name, CancellationToken cancellation = default)
+    {
+        var company = await _companyService.GetByNameAsync(name, cancellation);
         if (company == null)
             return NotFound();
         return Ok(company);

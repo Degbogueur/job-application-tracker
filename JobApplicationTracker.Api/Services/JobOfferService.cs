@@ -3,6 +3,7 @@ using JobApplicationTracker.Api.Exceptions;
 using JobApplicationTracker.Api.Extensions;
 using JobApplicationTracker.Api.Extensions.Mapping;
 using JobApplicationTracker.Api.Models.DTOs.JobOffer;
+using JobApplicationTracker.Api.Models.Results;
 using JobApplicationTracker.Api.Services.Interfaces;
 using Microsoft.EntityFrameworkCore;
 
@@ -16,13 +17,15 @@ public class JobOfferService : IJobOfferService
     {
         _dbContext = dbContext;
     }
-    public async Task<List<JobOfferDto>> GetAllAsync(CancellationToken cancellation = default)
+
+    public async Task<PagedResult<JobOfferDto>> GetAllAsync(
+        PaginationParameters parameters, CancellationToken cancellation = default)
     {
         return await _dbContext.JobOffers
             .Include(o => o.Company)
             .Select(o => o.ToDto())
             .AsNoTracking()
-            .ToListAsync(cancellation);
+            .ToPagedResultAsync(parameters.Page, parameters.PageSize, cancellation);
     }
 
     public async Task<JobOfferDto?> GetByIdAsync(int id, CancellationToken cancellation = default)
