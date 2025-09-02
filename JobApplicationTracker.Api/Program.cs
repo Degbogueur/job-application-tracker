@@ -1,15 +1,30 @@
 using JobApplicationTracker.Api.Extensions;
+using Serilog;
 
 var builder = WebApplication.CreateBuilder(args);
 
+builder.Host.UseSerilog((context, loggerConfig) => 
+    loggerConfig.ReadFrom.Configuration(context.Configuration));
+
 // Add services to the container.
 builder.Services.AddExceptionHandling();
-builder.Services.AddDatabase(builder.Configuration);
+builder.Services.AddDbContext(builder.Configuration);
 builder.Services.AddControllers();
 
 builder.Services.AddFluentValidation();
-builder.Services.AddServices();
+builder.Services.AddApplicationServices();
+builder.Services.AddMemoryCache();
 builder.Services.AddHangfireServices(builder.Configuration);
+
+builder.Services.AddCors(opt =>
+{
+    opt.AddDefaultPolicy(policy =>
+    {
+        policy.AllowAnyOrigin()
+              .AllowAnyMethod()
+              .AllowAnyHeader();
+    });
+});
 
 // Learn more about configuring Swagger/OpenAPI at https://aka.ms/aspnetcore/swashbuckle
 builder.Services.AddEndpointsApiExplorer();
@@ -27,6 +42,10 @@ if (app.Environment.IsDevelopment())
 app.UseExceptionHandler();
 
 app.UseHttpsRedirection();
+
+app.UseSerilogRequestLogging();
+
+app.UseCors();
 
 app.UseAuthorization();
 

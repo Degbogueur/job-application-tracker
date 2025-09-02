@@ -6,22 +6,40 @@ using JobApplicationTracker.Api.Models.DTOs.JobOffer;
 using JobApplicationTracker.Api.Models.Results;
 using JobApplicationTracker.Api.Services.Interfaces;
 using Microsoft.EntityFrameworkCore;
+using Microsoft.Extensions.Caching.Memory;
 
 namespace JobApplicationTracker.Api.Services;
 
-public class JobOfferService : IJobOfferService
+public class JobOfferService(JobTrackerDbContext dbContext, IMemoryCache memoryCache) : IJobOfferService
 {
-    private readonly JobTrackerDbContext _dbContext;
-
-    public JobOfferService(JobTrackerDbContext dbContext)
-    {
-        _dbContext = dbContext;
-    }
+    private const int CACHE_MAX_PAGES = 2;
+    private readonly HashSet<string> _cacheKeys = [];
+    private readonly object _cacheKeysLock = new();
 
     public async Task<PagedResult<JobOfferDto>> GetAllAsync(
         PaginationParameters parameters, CancellationToken cancellation = default)
     {
-        return await _dbContext.JobOffers
+        if (parameters.Page <= CACHE_MAX_PAGES)
+        {
+            var cacheKey = $"job_offers_list_page_{parameters.Page}_size_{parameters.PageSize}";
+
+            if (memoryCache.TryGetValue(cacheKey, out var result) &&
+                result is PagedResult<JobOfferDto> cachedOffers)
+            {
+                return cachedOffers;
+            }
+
+            var jobOffers = await dbContext.JobOffers
+                .Include(o => o.Company)
+                .Select(o => o.ToDto())
+                .AsNoTracking()
+                .ToPagedResultAsync(parameters.Page, parameters.PageSize, cancellation);
+
+            StoreListInCache(cacheKey, jobOffers);
+            return jobOffers;
+        }
+
+        return await dbContext.JobOffers
             .Include(o => o.Company)
             .Select(o => o.ToDto())
             .AsNoTracking()
@@ -30,49 +48,74 @@ public class JobOfferService : IJobOfferService
 
     public async Task<JobOfferDto?> GetByIdAsync(int id, CancellationToken cancellation = default)
     {
-        return await _dbContext.JobOffers
-            .Include(o => o.Company)
-            .Select(o => o.ToDto())
-            .AsNoTracking()
-            .FirstOrDefaultAsync(o => o.Id == id, cancellation);
+        var cacheKey = $"job_offers_item_id_{id}";
+
+        if (!memoryCache.TryGetValue(cacheKey, out JobOfferDto? jobOffer))
+        {
+            jobOffer = await dbContext.JobOffers
+                .Include(o => o.Company)
+                .Select(o => o.ToDto())
+                .AsNoTracking()
+                .FirstOrDefaultAsync(o => o.Id == id, cancellation);
+
+            if (jobOffer != null)
+            {
+                StoreInCache(cacheKey, jobOffer, absoluteExpiration: 5, slidingExpiration: 2);
+            }
+        }
+
+        return jobOffer;
     }
 
     public async Task<JobOfferDto> AddAsync(CreateJobOfferDto createDto, CancellationToken cancellation = default)
     {
         var jobOffer = createDto.ToModel();
 
-        await _dbContext.JobOffers.AddAsync(jobOffer, cancellation);
-        await _dbContext.SaveChangesAsync(cancellation);
+        await dbContext.JobOffers.AddAsync(jobOffer, cancellation);
+        await dbContext.SaveChangesAsync(cancellation);
 
-        await _dbContext.JobOffers.Entry(jobOffer).Reference(o => o.Company).LoadAsync(cancellation);
+        await dbContext.JobOffers.Entry(jobOffer).Reference(o => o.Company).LoadAsync(cancellation);
+
+        RemoveJobOffersListCache();
 
         return jobOffer.ToDto();
     }
 
     public async Task UpdateAsync(int id, UpdateJobOfferDto updateDto, CancellationToken cancellation = default)
     {
-        var jobOffer = await _dbContext.JobOffers.FirstOrDefaultAsync(o => o.Id == id, cancellation);
+        var jobOffer = await dbContext.JobOffers.FirstOrDefaultAsync(o => o.Id == id, cancellation);
         if (jobOffer == null)
             throw new NotFoundException("Job offer", id);
 
         updateDto.UpdateModel(jobOffer);
-        await _dbContext.SaveChangesAsync(cancellation);
+        await dbContext.SaveChangesAsync(cancellation);
+
+        RemoveCachedJobOfferById(id);
+        RemoveJobOffersListCache();
     }
 
     public async Task<bool> DeleteAsync(int id, CancellationToken cancellation = default)
     {
-        var deletedJobOffer = await _dbContext.JobOffers
+        var deletedJobOffer = await dbContext.JobOffers
             .Where(o => o.Id == id)
             .ExecuteDeleteAsync(cancellation);
 
-        return deletedJobOffer > 0;
+        var isDeleted = deletedJobOffer > 0;
+
+        if (isDeleted)
+        {
+            RemoveCachedJobOfferById(id);
+            RemoveJobOffersListCache();
+        }
+
+        return isDeleted;
     }
 
     public async Task<JobOfferDto?> FindExistingJobOfferAsync(string url, string? title = null, int? companyId = null, CancellationToken cancellation = default)
     {
         var normalizedUrl = url.NormalizeUrl();
 
-        var jobOffer = await _dbContext.JobOffers
+        var jobOffer = await dbContext.JobOffers
             .Include(o => o.Company)
             .FirstOrDefaultAsync(o => o.NormalizedUrl == normalizedUrl, cancellation);
 
@@ -81,7 +124,7 @@ public class JobOfferService : IJobOfferService
 
         if (!string.IsNullOrEmpty(title) && companyId.HasValue)
         {
-            jobOffer = await _dbContext.JobOffers
+            jobOffer = await dbContext.JobOffers
                 .Include(o => o.Company)
                 .FirstOrDefaultAsync(o => 
                     o.Title.ToLower() == title.ToLower() &&
@@ -89,5 +132,47 @@ public class JobOfferService : IJobOfferService
         }
 
         return jobOffer?.ToDto();
+    }
+
+    private void StoreInCache(string cacheKey, object? value, int absoluteExpiration, int slidingExpiration)
+    {
+        var cacheEntryOptions = new MemoryCacheEntryOptions
+        {
+            AbsoluteExpirationRelativeToNow = TimeSpan.FromMinutes(absoluteExpiration),
+            SlidingExpiration = TimeSpan.FromMinutes(slidingExpiration)
+        };
+        memoryCache.Set(cacheKey, value, cacheEntryOptions);
+    }
+
+    private void StoreListInCache(string cacheKey, object? value)
+    {
+        StoreInCache(cacheKey, value, absoluteExpiration: 10, slidingExpiration: 2);
+
+        lock (_cacheKeysLock)
+        {
+            _cacheKeys.Add(cacheKey);
+        }
+    }
+
+    private void RemoveJobOffersListCache()
+    {
+        List<string> keysToRemove;
+
+        lock (_cacheKeysLock)
+        {
+            keysToRemove = _cacheKeys.ToList();
+            _cacheKeys.Clear();
+        }
+
+        foreach (var key in keysToRemove)
+        {
+            memoryCache.Remove(key);
+        }
+    }
+
+    private void RemoveCachedJobOfferById(int id)
+    {
+        var cacheKey = $"job_offers_item_id_{id}";
+        memoryCache.Remove(cacheKey);
     }
 }
