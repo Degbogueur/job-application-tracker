@@ -10,5 +10,5 @@ public interface IJobOfferService
     Task<JobOfferDto> AddAsync(CreateJobOfferDto createDto, CancellationToken cancellation);
     Task UpdateAsync(int id, UpdateJobOfferDto updateDto, CancellationToken cancellation);
     Task<bool> DeleteAsync(int id, CancellationToken cancellation);
-    Task<JobOfferDto?> FindExistingJobOfferAsync(string url, string? title, int? companyId, CancellationToken cancellation);
+    Task<JobOfferDto?> FindExistingJobOfferAsync(FindJobOfferDto dto, CancellationToken cancellation);
 }

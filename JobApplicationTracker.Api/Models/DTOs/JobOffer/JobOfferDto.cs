@@ -5,6 +5,7 @@ namespace JobApplicationTracker.Api.Models.DTOs.JobOffer;
 
 public record JobOfferDto(
     int Id,
+    string? ReqId,
     string Title,
     string? Description,
     string Url,

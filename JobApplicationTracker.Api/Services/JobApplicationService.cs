@@ -19,7 +19,8 @@ public class JobApplicationService(
     JobTrackerDbContext dbContext, 
     ICompanyService companyService, 
     IJobOfferService jobOfferService,
-    IMemoryCache memoryCache) : IJobApplicationService
+    IMemoryCache memoryCache,
+    IBackgroundJobClient backgroundJob) : IJobApplicationService
 {
     private const int CACHE_MAX_PAGES = 1;
     private readonly HashSet<string> _cacheKeys = [];
@@ -77,11 +78,12 @@ public class JobApplicationService(
         if (!memoryCache.TryGetValue(cacheKey, out JobApplicationDto? jobApplication))
         {
             jobApplication = await dbContext.JobApplications
+                .Where(a => a.Id == id)
                 .Include(a => a.JobOffer)
                     .ThenInclude(o => o!.Company)
                 .Select(a => a.ToDto())
                 .AsNoTracking()
-                .FirstOrDefaultAsync(a => a.Id == id, cancellation);
+                .FirstOrDefaultAsync(cancellation);
 
             if (jobApplication != null)
             {
@@ -108,7 +110,7 @@ public class JobApplicationService(
         var jobTitle = detailedApplication.JobOffer.Title;
         var applicationDate = detailedApplication.ApplicationDate;
 
-        BackgroundJob.Enqueue<IFileStorageBackgroundService>
+        backgroundJob.Enqueue<IFileStorageBackgroundService>
             (s => s.UploadApplicationFilesAsync(
                 jobApplication.Id,
                 companyName, 
@@ -203,7 +205,7 @@ public class JobApplicationService(
         RemoveUserApplicationsListCache(application.UserId);
     }
 
-    public async Task UpdateFilesPathsAsync(int id, string? resumePath, string? coverLetterPath, CancellationToken cancellation)
+    public async Task UpdateFilesPathsAsync(int id, string? resumePath, string? coverLetterPath, CancellationToken cancellation = default)
     {
         await dbContext.JobApplications
             .Where(a => a.Id == id)
@@ -216,7 +218,7 @@ public class JobApplicationService(
         // TODO: Remove user cached applications
     }
 
-    private async Task<CompanyDto> GetOrCreateCompany(CreateCompanyDto dto , CancellationToken cancellation = default)
+    private async Task<CompanyDto> GetOrCreateCompany(CreateCompanyDto dto, CancellationToken cancellation = default)
     {
         var company = await companyService.GetByNameAsync(dto.Name, cancellation);
         if (company == null)
@@ -227,7 +229,16 @@ public class JobApplicationService(
 
     private async Task<JobOfferDto> GetOrCreateJobOffer(CreateJobOfferDto dto, CancellationToken cancellation = default)
     {
-        var jobOffer = await jobOfferService.FindExistingJobOfferAsync(dto.Url, dto.Title, dto.CompanyId, cancellation);
+        var findDto = new FindJobOfferDto
+        {
+            ReqId = dto.ReqId,
+            CompanyId = dto.CompanyId,
+            Title = dto.Title,
+            Location = dto.Location,
+            DatePosted = dto.DatePosted,
+            Url = dto.Url
+        };
+        var jobOffer = await jobOfferService.FindExistingJobOfferAsync(findDto, cancellation);
         if (jobOffer == null)
             jobOffer = await jobOfferService.AddAsync(dto, cancellation);
 

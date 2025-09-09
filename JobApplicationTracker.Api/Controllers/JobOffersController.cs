@@ -59,7 +59,7 @@ public class JobOffersController : ControllerBase
     [HttpGet(ApiEndpoints.JobOffers.FindExisting)]
     public async Task<IActionResult> FindExisting([FromBody] FindJobOfferDto dto, CancellationToken cancellation = default)
     {
-        var jobOffer = await _jobOfferService.FindExistingJobOfferAsync(dto.Url, dto.Title, dto.CompanyId, cancellation);
+        var jobOffer = await _jobOfferService.FindExistingJobOfferAsync(dto, cancellation);
         if (jobOffer == null)
             return NotFound();
         return Ok(jobOffer);

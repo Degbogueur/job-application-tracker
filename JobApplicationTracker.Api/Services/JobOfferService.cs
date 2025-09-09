@@ -53,10 +53,11 @@ public class JobOfferService(JobTrackerDbContext dbContext, IMemoryCache memoryC
         if (!memoryCache.TryGetValue(cacheKey, out JobOfferDto? jobOffer))
         {
             jobOffer = await dbContext.JobOffers
+                .Where(o => o.Id == id)
                 .Include(o => o.Company)
                 .Select(o => o.ToDto())
                 .AsNoTracking()
-                .FirstOrDefaultAsync(o => o.Id == id, cancellation);
+                .FirstOrDefaultAsync(cancellation);
 
             if (jobOffer != null)
             {
@@ -111,27 +112,77 @@ public class JobOfferService(JobTrackerDbContext dbContext, IMemoryCache memoryC
         return isDeleted;
     }
 
-    public async Task<JobOfferDto?> FindExistingJobOfferAsync(string url, string? title = null, int? companyId = null, CancellationToken cancellation = default)
+    public async Task<JobOfferDto?> FindExistingJobOfferAsync(FindJobOfferDto dto, CancellationToken cancellation = default)
+    {
+        JobOfferDto? result = null;
+
+        if (dto.HasReqId())
+        {
+            result = await FindByReqIdAsync(dto.ReqId!, dto.CompanyId!.Value, cancellation);
+            if (result != null) return result;
+        }
+
+        if (dto.HasComposite())
+        {
+            result = await FindByCompositeAsync(
+                dto.CompanyId!.Value, dto.Title!, dto.Location, dto.DatePosted, cancellation);
+            if (result != null) return result;
+        }
+
+        if (dto.HasUrl())
+        {
+            result = await FindByUrlAsync(dto.Url!, cancellation);
+            if (result != null) return result;
+        }
+
+        return result;
+    }
+
+    private async Task<JobOfferDto?> FindByReqIdAsync(string reqId, int companyId, CancellationToken cancellation)
+    {
+        return await dbContext.JobOffers
+            .Where(o => o.ReqId == reqId && o.CompanyId == companyId)
+            .Include(o => o.Company)
+            .Select(o => o.ToDto())
+            .FirstOrDefaultAsync(cancellation);
+    }
+
+    private async Task<JobOfferDto?> FindByCompositeAsync(
+        int companyId, string title, string? location, DateTime? datePosted, CancellationToken cancellation)
+    {
+        var normalizedTitle = title.Trim().ToLowerInvariant();
+        var normalizedLocation = location?.Trim().ToLowerInvariant();
+
+        var query = dbContext.JobOffers
+            .Where(o => o.CompanyId == companyId &&
+                        o.Title.Trim().ToLower() == normalizedTitle);
+
+        if (!string.IsNullOrWhiteSpace(normalizedLocation))
+        {
+            query = query.Where(o => o.Location != null && o.Location.Trim().ToLower() == normalizedLocation);
+        }
+
+        if (datePosted.HasValue)
+        {
+            var date = datePosted.Value.Date;
+            query = query.Where(o => o.DatePosted.HasValue && o.DatePosted.Value == date);
+        }
+
+        return await query
+            .Include(o => o.Company)
+            .Select(o => o.ToDto())
+            .FirstOrDefaultAsync(cancellation);
+    }
+
+    private async Task<JobOfferDto?> FindByUrlAsync(string url, CancellationToken cancellation)
     {
         var normalizedUrl = url.NormalizeUrl();
 
-        var jobOffer = await dbContext.JobOffers
+        return await dbContext.JobOffers
+            .Where(o => o.NormalizedUrl == normalizedUrl)
             .Include(o => o.Company)
-            .FirstOrDefaultAsync(o => o.NormalizedUrl == normalizedUrl, cancellation);
-
-        if (jobOffer != null)
-            return jobOffer.ToDto();
-
-        if (!string.IsNullOrEmpty(title) && companyId.HasValue)
-        {
-            jobOffer = await dbContext.JobOffers
-                .Include(o => o.Company)
-                .FirstOrDefaultAsync(o => 
-                    o.Title.ToLower() == title.ToLower() &&
-                    o.CompanyId == companyId.Value, cancellation);
-        }
-
-        return jobOffer?.ToDto();
+            .Select(o => o.ToDto())
+            .FirstOrDefaultAsync(cancellation);
     }
 
     private void StoreInCache(string cacheKey, object? value, int absoluteExpiration, int slidingExpiration)

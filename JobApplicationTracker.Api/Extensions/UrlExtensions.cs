@@ -7,7 +7,7 @@ public static class UrlExtensions
         try
         {
             var uri = new Uri(url);
-            return $"{uri.Scheme}://{uri.Host}{uri.AbsolutePath}".ToLower();
+            return $"{uri.Scheme}://{uri.Host}{uri.AbsolutePath.TrimEnd('/')}".ToLower();
         }
         catch
         {

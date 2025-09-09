@@ -9,6 +9,7 @@ public static class JobOfferMappingExtensions
     {
         return new JobOfferDto(
             jobOffer.Id,
+            jobOffer.ReqId,
             jobOffer.Title,
             jobOffer.Description,
             jobOffer.Url,
@@ -26,6 +27,7 @@ public static class JobOfferMappingExtensions
     {
         return new JobOffer
         {
+            ReqId = createDto.ReqId,
             Title = createDto.Title,
             Description = createDto.Description,
             Url = createDto.Url,
@@ -42,6 +44,7 @@ public static class JobOfferMappingExtensions
 
     public static void UpdateModel(this UpdateJobOfferDto updateDto, JobOffer jobOffer)
     {
+        jobOffer.ReqId = updateDto.ReqId;
         jobOffer.Title = updateDto.Title;
         jobOffer.Description = updateDto.Description;
         jobOffer.Url = updateDto.Url;

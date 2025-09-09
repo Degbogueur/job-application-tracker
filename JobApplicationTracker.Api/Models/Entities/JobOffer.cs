@@ -5,6 +5,7 @@ namespace JobApplicationTracker.Api.Models.Entities;
 public class JobOffer
 {
     public int Id { get; init; }
+    public string? ReqId { get; set; }
     public required string Title { get; set; }
     public string? Description { get; set; }
     public required string Url { get; set; }

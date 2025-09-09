@@ -3,6 +3,7 @@
 namespace JobApplicationTracker.Api.Models.DTOs.JobOffer;
 
 public record UpdateJobOfferDto(
+    string? ReqId,
     string Title,
     string? Description,
     string Url,

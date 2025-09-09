@@ -51,9 +51,10 @@ public class CompanyService(JobTrackerDbContext dbContext, IMemoryCache memoryCa
         if (!memoryCache.TryGetValue(cacheKey, out CompanyDto? company))
         {
             company = await dbContext.Companies
+                .Where(c => c.Id == id)
                 .Select(c => c.ToDto())
                 .AsNoTracking()
-                .FirstOrDefaultAsync(c => c.Id == id, cancellation);
+                .FirstOrDefaultAsync(cancellation);
 
             if (company != null)
             { 
@@ -66,7 +67,7 @@ public class CompanyService(JobTrackerDbContext dbContext, IMemoryCache memoryCa
 
     public async Task<List<CompanySearchDto>> SearchByNameAsync(string name, CancellationToken cancellation = default)
     {
-        if (string.IsNullOrWhiteSpace(name) || name.Length < 2)
+        if (string.IsNullOrWhiteSpace(name) || name.Length < 3)
         {
             return new List<CompanySearchDto>();
         }
@@ -99,9 +100,10 @@ public class CompanyService(JobTrackerDbContext dbContext, IMemoryCache memoryCa
         if (!memoryCache.TryGetValue(cacheKey, out CompanyDto? company))
         {
             company = await dbContext.Companies
+                .Where(c => c.Name.ToLower().Equals(normalizedName))
                 .Select(c => c.ToDto())
                 .AsNoTracking()
-                .FirstOrDefaultAsync(c => c.Name.ToLower().Equals(normalizedName), cancellation);
+                .FirstOrDefaultAsync(cancellation);
 
             if (company != null)
             {
